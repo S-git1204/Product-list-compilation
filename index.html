@@ -523,7 +523,7 @@
         setFormat(ws, R, 4, 'General');    // 数量（改为常规，数字1就显示1，1.5就显示1.5）
         setFormat(ws, R, 5, '#,##0.00');   // 含税单价
         setFormat(ws, R, 6, '#,##0.00');   // 含税金额（含合计行）
-        setFormat(ws, R, 7, '0.##%');      // 税率
+        setFormat(ws, R, 7, '0.##');      // 税率
       }
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '产品清单');
