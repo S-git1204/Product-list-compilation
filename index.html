@@ -495,7 +495,18 @@
     var addr = XLSX.utils.encode_cell({ r: r, c: c });
     if (ws[addr] && ws[addr].t === 'n') ws[addr].z = z;
   }
-
+  // 新增：获取当前时间格式化字符串 (格式: YYYY-MM-DD-HHmmss)
+  function getFormattedTime() {
+    var d = new Date();
+    var pad = function (n) { return n < 10 ? '0' + n : n; };
+    return d.getFullYear() + '-' + 
+           pad(d.getMonth() + 1) + '-' + 
+           pad(d.getDate()) + '-' + 
+           pad(d.getHours()) + 
+           pad(d.getMinutes()) + 
+           pad(d.getSeconds());
+  }
+  
   function exportExcel() {
     if (!records.length) { alert('没有数据可以导出，请先解析表格。'); return; }
 
@@ -516,7 +527,8 @@
       }
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '产品清单');
-      XLSX.writeFile(wb, '产品清单.xlsx');
+      var fileName = '产品清单-' + getFormattedTime() + '.xlsx';
+      XLSX.writeFile(wb, fileName);
     } else {
       exportAsXls(aoa);
     }
@@ -535,7 +547,15 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = '产品清单.xls';
+    var blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    
+    // 👇 修改：将固定的文件名改为动态拼接
+    a.download = '产品清单-' + getFormattedTime() + '.xls';
+    
+    document.body.appendChild(a);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
