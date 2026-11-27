@@ -34,7 +34,7 @@
   th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
   th{background:#f8fafc;font-weight:600;color:#374151;position:sticky;top:0;z-index:2;white-space:nowrap}
   
-  /* 第4至8列（单位、数量、含税单价、含税金额、税率）表头居中 */
+  /* 第4至8列（单位、商品数量、商品单价、金额、税率）表头居中 */
   th:nth-child(4), th:nth-child(5), th:nth-child(6), th:nth-child(7), th:nth-child(8) {
       text-align: center;
   }
@@ -75,8 +75,8 @@
   <div class="card">
     <h1>测试版本V1：粘贴表格文字 → 整理成产品清单 → 导出 Excel</h1>
     <div class="sub">
-      直接从网页表格里全选复制，粘贴到下面即可。支持提取原始序号，智能识别“名称、型号、单位、数量、含税单价、税率”；
-      <b>含税金额 = 数量 × 含税单价（自动计算）</b>。
+      直接从网页表格里全选复制，粘贴到下面即可。支持提取原始序号，智能识别“名称、型号、单位、商品数量、商品单价、税率”；
+      <b>金额 = 商品数量 × 商品单价（自动计算）</b>。
     </div>
     <div style="margin-top:12px">
       <textarea id="input" placeholder="把网页表格复制粘贴到这里……"></textarea>
@@ -101,12 +101,12 @@
         <thead>
           <tr>
             <th>序号</th>
-            <th>产品名称</th>
+            <th>项目名称</th>
             <th>规格型号</th>
             <th>单位</th>
-            <th>数量</th>
-            <th>含税单价</th>
-            <th>含税金额</th>
+            <th>商品数量</th>
+            <th>商品单价</th>
+            <th>金额</th>
             <th>税率</th>
             <th>操作</th>
           </tr>
@@ -216,13 +216,13 @@
   var HEADER_MAP = [
     { field: 'seq',    keys: ['序号', '行号', 'no'] },
     { field: 'tax',    keys: ['税率', '税点', 'tax'] },
-    { field: 'amount', keys: ['价税合计', '含税金额', '总金额', '金额', '总价', '合计', '小计', '总额', 'amount'], exclude: ['无税', '不含税', '未税', '税额'] },
-    { field: 'price',  keys: ['含税单价', '含税价', '单价', '价格', '售价', 'price', 'unitprice'], exclude: ['无税', '不含税', '未税'] },
-    { field: 'qty',    keys: ['数量', '件数', '个数', '数目', 'qty', 'quantity'] },
+    { field: 'amount', keys: ['价税合计', '金额', '总金额', '金额', '总价', '合计', '小计', '总额', 'amount'], exclude: ['无税', '不含税', '未税', '税额'] },
+    { field: 'price',  keys: ['商品单价', '含税价', '单价', '价格', '售价', 'price', 'unitprice'], exclude: ['无税', '不含税', '未税'] },
+    { field: 'qty',    keys: ['商品数量', '件数', '个数', '数目', 'qty', 'quantity'] },
     { field: 'unit',   keys: ['单位', '计量单位', 'unit'] },
     { field: 'model',  keys: ['规格型号', '型号', '规格', 'model', 'spec', '机种'] },
     { field: 'code',   keys: ['编号', '编码', '料号', '货号', 'code', 'sku', 'id'] }, // 移除了'序号'，防冲突
-    { field: 'name',   keys: ['产品名称', '商品名称', '物料名称', '货物名称', '品名', '名称', '产品', '商品', '物料', '货物', 'name', '项目'] },
+    { field: 'name',   keys: ['项目名称', '商品名称', '物料名称', '货物名称', '品名', '名称', '产品', '商品', '物料', '货物', 'name', '项目'] },
     { field: 'remark', keys: ['备注', '说明', '描述', 'remark', 'note', 'desc'] }
   ];
 
@@ -274,7 +274,7 @@
 
     if (qty === null && price === null) return null;
 
-    // 含税金额自动计算
+    // 金额自动计算
     var amount = (qty !== null && price !== null) ? round2(qty * price) : null;
     var tax = toTax(taxRaw, defaultTax);
 
@@ -296,7 +296,7 @@
     if (cells.length >= 10) {
       var isFormatA = looksNumeric(cells[0]) && !looksNumeric(cells[1]) && cells[1] !== '';
       if (isFormatA) {
-        // 0: 序号, 1: 名称, 3: 型号, 4: 单位, 5: 数量, 7: 含税单价, 9: 税率
+        // 0: 序号, 1: 名称, 3: 型号, 4: 单位, 5: 商品数量, 7: 商品单价, 9: 税率
         return buildRecord(
           cells[0], cells[1], cells[3], cells[4], cells[5], cells[7], cells[9], defaultTax
         );
@@ -307,14 +307,14 @@
     if (cells.length >= 9) {
       var isFormatB = !looksNumeric(cells[0]) && cells[0] !== '';
       if (isFormatB) {
-        // 0: 名称, 2: 型号, 3: 单位, 4: 数量, 6: 含税单价, 8: 税率
+        // 0: 名称, 2: 型号, 3: 单位, 4: 商品数量, 6: 商品单价, 8: 税率
         return buildRecord(
           null, cells[0], cells[2], cells[3], cells[4], cells[6], cells[8], defaultTax
         );
       }
     }
     
-    // 通用兜底：文本列 → 名称/型号；数字列 → 数量/单价
+    // 通用兜底：文本列 → 名称/型号；数字列 → 商品数量/单价
     var nums = [], texts = [];
     for (var i = 0; i < cells.length; i++) {
       var s = String(cells[i]).trim();
@@ -461,7 +461,7 @@
 
   // 构建导出数据（包含原始序号）
   function buildAoa() {
-    var aoa = [['序号', '产品名称', '规格型号', '单位', '数量', '含税单价', '含税金额', '税率']];
+    var aoa = [['序号', '项目名称', '规格型号', '单位', '商品数量', '商品单价', '金额', '税率']];
     var totalQty = 0, totalAmount = 0;
 
     for (var i = 0; i < records.length; i++) {
@@ -472,9 +472,9 @@
         r.name || '',
         r.model || '',
         r.unit || '',
-        r.qty === null ? '' : r.qty,
-        r.price === null ? '' : r.price,
-        r.amount === null ? '' : r.amount,
+        (r.qty === null || r.qty === undefined || r.qty === '') ? '' : Number(r.qty),
+        (r.price === null || r.price === undefined || r.price === '') ? '' : Number(r.price),
+        (r.amount === null || r.amount === undefined || r.amount === '') ? '' : Number(r.amount),
         tax
       ]);
       if (typeof r.qty === 'number') totalQty += r.qty;
@@ -509,7 +509,7 @@
       ];
       var range = XLSX.utils.decode_range(ws['!ref']);
       for (var R = 1; R <= range.e.r; R++) {
-        setFormat(ws, R, 4, '0.##');       // 数量
+        setFormat(ws, R, 4, 'General');    // 数量（改为常规，数字1就显示1，1.5就显示1.5）
         setFormat(ws, R, 5, '#,##0.00');   // 含税单价
         setFormat(ws, R, 6, '#,##0.00');   // 含税金额（含合计行）
         setFormat(ws, R, 7, '0.##%');      // 税率
